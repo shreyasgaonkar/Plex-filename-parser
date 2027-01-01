@@ -1,4 +1,7 @@
+import pytest
+
 from plex.tv_show_name_parser import (
+    clean_file,
     capitalize_title,
     blacklist_word_fix,
     remove_unwanted_chars,
@@ -91,3 +94,20 @@ def test_all():
     all_tests = test_dict[next(iter(test_dict))].keys()
     for test in all_tests:
         generic_test_function(test)
+
+
+@pytest.mark.parametrize("original, expected", [
+    ("Season 07 - season 07  the office s07e11+e12 classy christmas.mp4",
+     "Season 07 Season 07 The Office - s07e11+e12 - Classy Christmas.mp4"),
+    ("S07E11 - Classy Christmas.mp4", "Season 07 - s07e11 - Classy Christmas.mp4"),
+    ("The Secret Circle S1E9.mkv", "The Secret Circle - s1e9.mkv"),
+])
+def test_repeated_cleaning_does_not_add_seasons(tmp_path, original, expected):
+    folder = tmp_path / "Season 07"
+    folder.mkdir()
+    (folder / original).touch()
+
+    clean_file(str(folder), original)
+    assert [p.name for p in folder.iterdir()] == [expected]
+    clean_file(str(folder), expected)
+    assert [p.name for p in folder.iterdir()] == [expected]
