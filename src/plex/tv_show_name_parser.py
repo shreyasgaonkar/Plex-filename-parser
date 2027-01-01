@@ -15,21 +15,15 @@ TARGET_DIR = "/path/to/tvshows/directory"
 
 
 def get_season_and_episode(file_name: str, file_path: str) -> List[Union[str, Any]]:
-    # Check if file name contains SXXEXX format, if so rename as Plex requires
-    season_and_episode = re.split(r'([S]\d{,2}[E]\d{,2})', file_name, re.IGNORECASE)
-    season_and_episode = list(filter(None, season_and_episode))  # Remove empty vals
+    # Require both numbers so "Se" in a title like "Season 07" is not an episode.
+    episode = re.compile(r'(S\d{1,2}E\d{1,2}(?:\+E\d{1,2})*)', re.IGNORECASE)
+    season_and_episode = [
+        part.lower() if episode.fullmatch(part) else capitalize_title(part.replace("-", ""))
+        for part in episode.split(file_name) if part
+    ]
 
-    # sXXeXX should be lowercase
-    season_and_episode = [i.lower() if i.startswith("S") else capitalize_title(i)
-                          for i in season_and_episode]
-
-    season_and_episode = [i.replace("-", "").strip()
-                          for i in season_and_episode]
-
-    # Here sXXeXX can be either at 1st or 2nd position in the array.
-    # If this is at first, get season from parent. If at second, don't change
-    if re.findall(r'([S]\d{,2}[E]\d{,2})', season_and_episode[0], re.IGNORECASE):
-        season_and_episode.insert(0, file_path.split("/")[-1])
+    if episode.match(file_name):
+        season_and_episode.insert(0, os.path.basename(file_path))
 
     return season_and_episode
 
